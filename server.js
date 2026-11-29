@@ -1,0 +1,102 @@
+const express=require('express'),multer=require('multer'),PDF=require('pdfkit'),fs=require('fs'),path=require('path'),crypto=require('crypto'),os=require('os'),{execFileSync}=require('child_process');
+const D=process.env.DATA_DIR||path.join(__dirname,'data'),DB=path.join(D,'db.json'),DAYS=30;
+for(const d of['audio','deleted','backups','logs'])fs.mkdirSync(path.join(D,d),{recursive:true});
+const now=()=>new Date().toISOString(),id=()=>crypto.randomBytes(6).toString('hex'),P=(...a)=>path.join(D,...a);
+let db=fs.existsSync(DB)?JSON.parse(fs.readFileSync(DB)):{users:[],words:[],settings:{publicLogin:false}};
+const save=()=>fs.writeFileSync(DB,JSON.stringify(db,null,1));
+const hash=(p,s=crypto.randomBytes(8).toString('hex'))=>s+':'+crypto.scryptSync(p,s,32).toString('hex');
+if(!db.users.length){db.users.push({username:'admin',hash:hash(process.env.ADMIN_PASS||'admin'),role:'admin',active:true,created_at:now()});save();console.log('Skapade användare admin. Byt lösenord!')}
+const S={},LV={reader:1,editor:2,admin:3};
+const user=r=>{const n=S[(/sid=(\w+)/.exec(r.headers.cookie||'')||[])[1]],u=n&&db.users.find(x=>x.username==n&&x.active);return u&&{username:u.username,role:u.role}};
+const need=role=>(q,s,n)=>{const u=user(q);if(role=='public'?db.settings.publicLogin&&!u:!u||LV[u.role]<LV[role])return s.status(u?403:401).send('Behörighet saknas');q.u=u;n()};
+const live=()=>db.words.filter(w=>!w.del),find=i=>live().find(w=>w.id==i),pub=w=>({...w,pending:undefined,audio:w.audio.filter(a=>!a.del)});
+const trash=f=>{try{fs.renameSync(P('audio',f),P('deleted',f));fs.utimesSync(P('deleted',f),new Date,new Date)}catch{}};
+const nm=f=>Buffer.from(f.originalname,'latin1').toString('utf8');
+const up=multer({storage:multer.diskStorage({destination:P('audio'),filename:(q,f,cb)=>cb(null,id()+path.extname(f.originalname).toLowerCase())})});
+const fill=(b,w,u)=>{w.term=String(b.term||'').trim();
+ w.meanings=(b.meanings||[]).map(m=>({pos:m.pos||'',meaning:m.meaning||'',places:[].concat(m.places||[])}));
+ w.links=(b.links||[]).filter(l=>/^https?:\/\//.test(l));
+ const old=new Map((w.samples||[]).map(s=>[s.id,s]));
+ w.samples=(b.samples||[]).filter(s=>s.text).map(s=>Object.assign(old.get(s.id)||{id:id(),by:u,at:now()},{text:s.text,translation:s.translation||''}))};
+const csv=t=>{t=t.replace(/^\uFEFF/,'');const d=t.split('\n')[0].includes(';')?';':',',rows=[];let r=[],f='',q=false;
+ for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+ else if(c=='"')q=true;else if(c==d){r.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;r.push(f);f='';rows.push(r);r=[]}else f+=c}
+ if(f||r.length){r.push(f);rows.push(r)}return rows.filter(r=>r.some(x=>x.trim()))};
+const mklog=(typ,user,rows)=>{const f=now().replace(/[:.]/g,'-')+'_'+typ+'.csv',q=x=>'"'+String(x).replace(/"/g,'""')+'"';
+ fs.writeFileSync(P('logs',f),'\uFEFF'+['tid;anvandare;typ;rad_eller_fil;uppslagsord;utfall;orsak',...rows.map(r=>[now(),user,typ,...r].map(q).join(';'))].join('\n'));
+ const c={};rows.forEach(r=>c[r[2]]=(c[r[2]]||0)+1);return{file:f,lyckade:c.lyckad||0,tveksamma:c.tveksam||0,felande:c.felande||0}};
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[-\s]/g,'');
+const ls=d=>fs.readdirSync(P(d)).sort().reverse();
+const tar=f=>execFileSync('tar',['czf',f,'--exclude=./backups','-C',D,'.']);
+const backup=()=>{const f=P('backups','backup_'+now().replace(/[:.]/g,'-')+'.tar.gz');tar(f);ls('backups').slice(14).forEach(x=>fs.unlinkSync(P('backups',x)));return f};
+const purge=()=>{const lim=Date.now()-DAYS*864e5;db.words=db.words.filter(w=>!w.del||Date.parse(w.del)>lim);save();
+ for(const f of fs.readdirSync(P('deleted')))if(fs.statSync(P('deleted',f)).mtimeMs<lim)fs.unlinkSync(P('deleted',f))};
+
+const app=express();app.set('trust proxy',1);app.use(express.json({limit:'20mb'}));
+app.use(express.static(path.join(__dirname,'public')));
+app.get('/api/me',(q,s)=>s.json(user(q)||{}));
+app.post('/api/login',(q,s)=>{const u=db.users.find(x=>x.username==q.body.username&&x.active);
+ if(!u||!(()=>{try{return crypto.timingSafeEqual(Buffer.from(hash(q.body.password||'',u.hash.split(':')[0])),Buffer.from(u.hash))}catch{return false}})())return s.status(401).send('Fel');
+ const t=crypto.randomBytes(24).toString('hex');S[t]=u.username;s.setHeader('Set-Cookie',`sid=${t}; HttpOnly; Path=/; SameSite=Lax${q.secure?'; Secure':''}`);s.json({ok:1})});
+app.post('/api/logout',(q,s)=>{delete S[(/sid=(\w+)/.exec(q.headers.cookie||'')||[])[1]];s.end()});
+
+app.get('/api/words',need('public'),(q,s)=>{const t=(q.query.q||'').toLowerCase(),k=q.query.sort=='meaning'?w=>w.meanings[0]?.meaning||'':w=>w.term;
+ s.json(live().filter(w=>!t||[w.term,...w.meanings.flatMap(m=>[m.meaning,...m.places])].join('\n').toLowerCase().includes(t)).sort((a,b)=>k(a).localeCompare(k(b),'sv')).map(pub))});
+app.get('/audio/:f',need('public'),(q,s)=>s.sendFile(P('audio',path.basename(q.params.f))));
+app.get('/api/report.pdf',need('public'),(q,s)=>{const d=new PDF({margin:50});s.type('pdf');d.pipe(s);d.font('Helvetica-Bold').fontSize(20).text('Härjedalsk ordbok').moveDown();
+ live().sort((a,b)=>a.term.localeCompare(b.term,'sv')).forEach(w=>{d.font('Helvetica-Bold').fontSize(12).text(w.term,{continued:true}).font('Helvetica').text('  '+w.meanings.map(m=>[m.pos,m.meaning,m.places.length?'('+m.places.join(', ')+')':''].filter(Boolean).join(' ')).join('; '));
+ w.samples.forEach(x=>d.fontSize(10).text(`"${x.text}" (${x.translation})`,{indent:15}));d.moveDown(.5)});d.end()});
+
+app.post('/api/words',need('editor'),(q,s)=>{const w={id:id(),created_by:q.u.username,created_at:now(),audio:[],samples:[]};fill(q.body,w,q.u.username);
+ if(!w.term)return s.status(400).send('Uppslagsord saknas');db.words.push(w);save();s.json(pub(w))});
+app.put('/api/words/:id',need('editor'),(q,s)=>{const w=find(q.params.id);if(!w)return s.status(404).end();fill(q.body,w,q.u.username);
+ if(!w.term)return s.status(400).send('Uppslagsord saknas');w.updated_by=q.u.username;w.updated_at=now();save();s.json(pub(w))});
+app.delete('/api/words/:id',need('editor'),(q,s)=>{const w=find(q.params.id);if(!w)return s.status(404).end();
+ w.del=now();w.deleted_by=q.u.username;w.audio.forEach(a=>{if(!a.del){a.del=now();trash(a.file)}});save();s.end()});
+app.post('/api/words/:id/audio',need('editor'),up.single('file'),(q,s)=>{const w=find(q.params.id);if(!w||!q.file)return s.status(400).end();
+ w.audio.push({id:id(),file:q.file.filename,name:nm(q.file),by:q.u.username,at:now()});save();s.json(pub(w))});
+app.delete('/api/words/:id/audio/:a',need('editor'),(q,s)=>{const w=find(q.params.id),a=w&&w.audio.find(x=>x.id==q.params.a&&!x.del);if(!a)return s.status(404).end();a.del=now();trash(a.file);save();s.end()});
+
+app.post('/api/import/csv',need('editor'),(q,s)=>{const rows=csv(q.body.text||'');if(!rows.length)return s.status(400).send('Tom fil');
+ const h=rows.shift().map(x=>x.trim().toLowerCase()),log=[],u=q.u.username;
+ rows.forEach((r,i)=>{const o={};h.forEach((k,j)=>o[k]=(r[j]||'').trim());const L=(res,why)=>log.push([i+2,o.uppslagsord||'',res,why]),why=[];
+  if(r.length>h.length)return L('felande','Fler kolumner än rubriker');
+  if(!o.uppslagsord||!o.betydelse)return L('felande','Uppslagsord eller betydelse saknas');
+  if((o.lank||'').split('|').some(x=>x&&!/^https?:\/\//.test(x)))return L('felande','Ogiltig webbadress');
+  let w=live().find(x=>x.term.toLowerCase()==o.uppslagsord.toLowerCase());
+  if(w&&w.meanings.some(m=>m.meaning.toLowerCase()==o.betydelse.toLowerCase()))return L('tveksam','Möjlig dubblett, hoppades över');
+  const by=o.skapad_av||u,at=o.skapad_datum||now();
+  if(!w){w={id:id(),term:o.uppslagsord,created_by:by,created_at:at,meanings:[],samples:[],audio:[],links:[],pending:[]};db.words.push(w)}
+  w.meanings.push({pos:o.ordklass_bojning||'',meaning:o.betydelse,places:(o.socken_by||'').split('|').map(x=>x.trim()).filter(Boolean)});
+  for(let n=1;n<=5;n++){const t=o['sprakprov_'+n];if(!t)continue;if(!o['oversattning_'+n])why.push('Språkprov '+n+' saknar översättning');w.samples.push({id:id(),text:t,translation:o['oversattning_'+n]||'',by,at})}
+  (o.lank||'').split('|').filter(Boolean).forEach(l=>w.links.push(l));(w.pending=w.pending||[]).push(...(o.ljudfil||'').split('|').filter(Boolean));
+  L(why.length?'tveksam':'lyckad',why.join('; '))});
+ save();s.json(mklog('csv',u,log))});
+app.post('/api/import/audio',need('editor'),up.array('files',1000),(q,s)=>{const log=[];
+ (q.files||[]).forEach(f=>{const n=nm(f),base=n.replace(/\.[^.]+$/,'').replace(/_\d+$/,''),L=(r,y)=>log.push([n,base,r,y]),ok=live();
+  if(!/\.(mp3|wav|m4a|ogg|webm)$/i.test(n)){fs.unlinkSync(f.path);return L('felande','Filformatet stöds inte')}
+  let c=ok.filter(w=>(w.pending||[]).includes(n)),res='lyckad',why='';
+  if(!c.length)c=ok.filter(w=>w.term.toLowerCase()==base.toLowerCase());
+  if(!c.length){c=ok.filter(w=>norm(w.term)==norm(base));res='tveksam';why='Matchning först efter normalisering'}
+  if(!c.length){fs.unlinkSync(f.path);return L('felande','Inget matchande uppslagsord')}
+  if(c.length>1){res='tveksam';why='Flera ord matchar, kopplad till första'}
+  c[0].audio.push({id:id(),file:f.filename,name:n,by:q.u.username,at:now()});L(res,why)});
+ save();s.json(mklog('ljud',q.u.username,log))});
+app.get('/api/logs',need('editor'),(q,s)=>s.json(ls('logs')));
+app.get('/api/logs/:f',need('editor'),(q,s)=>s.download(P('logs',path.basename(q.params.f))));
+
+app.get('/api/users',need('admin'),(q,s)=>s.json(db.users.map(({hash,...u})=>u)));
+app.post('/api/users',need('admin'),(q,s)=>{const{username:n,password:p,role}=q.body;if(!n||!LV[role])return s.status(400).send('Ogiltiga uppgifter');
+ let u=db.users.find(x=>x.username==n);if(!u){if(!p)return s.status(400).send('Lösenord krävs för ny användare');u={username:n,created_at:now()};db.users.push(u)}
+ if(p)u.hash=hash(p);u.role=role;u.active=true;save();s.end()});
+app.delete('/api/users/:n',need('admin'),(q,s)=>{if(q.params.n==q.u.username)return s.status(400).send('Du kan inte ta bort dig själv');db.users=db.users.filter(x=>x.username!=q.params.n);save();s.end()});
+app.get('/api/settings',need('admin'),(q,s)=>s.json(db.settings));
+app.put('/api/settings',need('admin'),(q,s)=>{db.settings.publicLogin=!!q.body.publicLogin;save();s.end()});
+app.get('/api/backups',need('admin'),(q,s)=>s.json(ls('backups')));
+app.get('/api/backups/:f',need('admin'),(q,s)=>s.download(P('backups',path.basename(q.params.f))));
+app.get('/api/backup',need('admin'),(q,s)=>s.download(backup()));
+app.get('/api/export',need('admin'),(q,s)=>{const f=path.join(os.tmpdir(),'export_'+Date.now()+'.tar.gz');tar(f);s.download(f,'harjedalsk-ordbok-export.tar.gz',()=>fs.unlink(f,()=>{}))});
+
+const tick=()=>{try{const l=ls('backups')[0];if(!l||Date.now()-fs.statSync(P('backups',l)).mtimeMs>828e5)backup();purge()}catch(e){console.error(e)}};
+tick();setInterval(tick,36e5);
+app.listen(process.env.PORT||3000,()=>console.log('Ordbok på port '+(process.env.PORT||3000)));

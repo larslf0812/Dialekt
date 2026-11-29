@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: harjedalsk-ordbok
+    runtime: node
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: DATA_DIR
+        value: /var/data
+      - key: ADMIN_PASS
+        sync: false
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 5
