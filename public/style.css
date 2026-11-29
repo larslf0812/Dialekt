@@ -1,0 +1,17 @@
+:root{--ink:#1d2b29;--bg:#f3f6f5;--spruce:#1f3a34;--berry:#9b2c3a;--line:#cdd9d5;--mute:#5b6b68}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;align-items:baseline;padding:1rem 1.5rem;background:var(--spruce);color:#fff}
+h1{margin:0;font:700 1.6rem Charter,'Bitstream Charter',Cambria,serif;letter-spacing:.01em}nav{display:flex;gap:1rem;flex:1}
+header a{color:#dbe7e3}header #who{font-size:.9rem}main{padding:1rem 1.5rem;max-width:1200px;margin:auto}
+.bar,.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.5rem 0}.bar input{flex:1;min-width:200px}
+input,select,textarea,button,.btn{font:inherit;padding:.45rem .7rem;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink)}
+button,.btn{background:var(--spruce);color:#fff;border-color:var(--spruce);cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{background:#2b5249}button[data-act=delw],button[data-act=dela],button[data-act=deluser]{background:var(--berry);border-color:var(--berry)}
+:focus-visible{outline:3px solid #e0a63a;outline-offset:2px}
+#tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;background:#fff}th,td{text-align:left;vertical-align:top;padding:.6rem .7rem;border-bottom:1px solid var(--line)}
+th{background:#e4ece9;font-weight:600;white-space:nowrap}.term{font:700 1.15rem Charter,Cambria,serif}
+small{display:block;color:var(--mute);font-size:.78rem}.au{display:flex;flex-wrap:wrap;gap:.2rem;align-items:center;margin-bottom:.4rem}
+.au button,td button{padding:.15rem .5rem}.panel{background:#fff;border:1px solid var(--line);padding:1rem;margin:1rem 0;border-radius:4px}.panel label{display:block;margin:.4rem 0}
+dialog{border:1px solid var(--line);border-radius:6px;max-width:680px;width:92%}dialog form{display:grid;gap:.5rem}dialog::backdrop{background:#0006}
+.mr,.sr{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:.4rem}.sr{grid-template-columns:1fr 1fr}textarea{min-height:4rem}
+@media(max-width:640px){.mr,.sr{grid-template-columns:1fr}}
