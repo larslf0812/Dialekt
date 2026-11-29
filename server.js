@@ -18,7 +18,7 @@ const fill=(b,w,u)=>{w.term=String(b.term||'').trim();
  w.links=(b.links||[]).filter(l=>/^https?:\/\//.test(l));
  const old=new Map((w.samples||[]).map(s=>[s.id,s]));
  w.samples=(b.samples||[]).filter(s=>s.text).map(s=>Object.assign(old.get(s.id)||{id:id(),by:u,at:now()},{text:s.text,translation:s.translation||''}))};
-const csv=t=>{t=t.replace(/^\uFEFF/,'');const d=t.split('\n')[0].includes(';')?';':',',rows=[];let r=[],f='',q=false;
+const csv=t=>{t=t.replace(/^\uFEFF/,'');const d=(l=>l.includes(';')?';':l.includes('\t')?'\t':',')(t.split('\n')[0]),rows=[];let r=[],f='',q=false;
  for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
  else if(c=='"')q=true;else if(c==d){r.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;r.push(f);f='';rows.push(r);r=[]}else f+=c}
  if(f||r.length){r.push(f);rows.push(r)}return rows.filter(r=>r.some(x=>x.trim()))};
@@ -58,17 +58,19 @@ app.post('/api/words/:id/audio',need('editor'),up.single('file'),(q,s)=>{const w
 app.delete('/api/words/:id/audio/:a',need('editor'),(q,s)=>{const w=find(q.params.id),a=w&&w.audio.find(x=>x.id==q.params.a&&!x.del);if(!a)return s.status(404).end();a.del=now();trash(a.file);save();s.end()});
 
 app.post('/api/import/csv',need('editor'),(q,s)=>{const rows=csv(q.body.text||'');if(!rows.length)return s.status(400).send('Tom fil');
- const h=rows.shift().map(x=>x.trim().toLowerCase()),log=[],u=q.u.username;
+ const hn=x=>{x=x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');return({ord:'uppslagsord',svenska:'betydelse',betydelse_svenska:'betydelse',sprakprov:'sprakprov_1',oversattning:'oversattning_1',lankar:'lank',ljud:'ljudfil',socken:'socken_by',by:'socken_by'})[x]||x},h=rows.shift().map(hn),log=[],u=q.u.username;
  rows.forEach((r,i)=>{const o={};h.forEach((k,j)=>o[k]=(r[j]||'').trim());const L=(res,why)=>log.push([i+2,o.uppslagsord||'',res,why]),why=[];
   if(r.length>h.length)return L('felande','Fler kolumner än rubriker');
   if(!o.uppslagsord||!o.betydelse)return L('felande','Uppslagsord eller betydelse saknas');
   if((o.lank||'').split('|').some(x=>x&&!/^https?:\/\//.test(x)))return L('felande','Ogiltig webbadress');
   let w=live().find(x=>x.term.toLowerCase()==o.uppslagsord.toLowerCase());
-  if(w&&w.meanings.some(m=>m.meaning.toLowerCase()==o.betydelse.toLowerCase()))return L('tveksam','Möjlig dubblett, hoppades över');
   const by=o.skapad_av||u,at=o.skapad_datum||now();
+  const addS=()=>{let k=0;for(let n=1;n<=5;n++){const t=o['sprakprov_'+n];if(!t||(w.samples||[]).some(x=>x.text==t))continue;if(!o['oversattning_'+n])why.push('Språkprov '+n+' saknar översättning');w.samples.push({id:id(),text:t,translation:o['oversattning_'+n]||'',by,at});k++}return k};
+  if(w&&w.meanings.some(m=>m.meaning.toLowerCase()==o.betydelse.toLowerCase())){const k=addS();
+   return k?L(why.length?'tveksam':'lyckad','Befintlig betydelse, '+k+' språkprov tillagda'+(why.length?'; '+why.join('; '):'')):L('tveksam','Möjlig dubblett, hoppades över')}
   if(!w){w={id:id(),term:o.uppslagsord,created_by:by,created_at:at,meanings:[],samples:[],audio:[],links:[],pending:[]};db.words.push(w)}
   w.meanings.push({pos:o.ordklass_bojning||'',meaning:o.betydelse,places:(o.socken_by||'').split('|').map(x=>x.trim()).filter(Boolean)});
-  for(let n=1;n<=5;n++){const t=o['sprakprov_'+n];if(!t)continue;if(!o['oversattning_'+n])why.push('Språkprov '+n+' saknar översättning');w.samples.push({id:id(),text:t,translation:o['oversattning_'+n]||'',by,at})}
+  addS();
   (o.lank||'').split('|').filter(Boolean).forEach(l=>w.links.push(l));(w.pending=w.pending||[]).push(...(o.ljudfil||'').split('|').filter(Boolean));
   L(why.length?'tveksam':'lyckad',why.join('; '))});
  save();s.json(mklog('csv',u,log))});
