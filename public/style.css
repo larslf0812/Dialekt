@@ -15,3 +15,4 @@ small{display:block;color:var(--mute);font-size:.78rem}.au{display:flex;flex-wra
 dialog{border:1px solid var(--line);border-radius:6px;max-width:680px;width:92%}dialog form{display:grid;gap:.5rem}dialog::backdrop{background:#0006}
 .mr,.sr{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:.4rem}.sr{grid-template-columns:1fr 1fr}textarea{min-height:4rem}
 @media(max-width:640px){.mr,.sr{grid-template-columns:1fr}}
+label.ic{display:inline-block;padding:.15rem .5rem;border-radius:4px;background:var(--spruce);color:#fff;cursor:pointer;margin:0}label.ic:hover{background:#2b5249}
