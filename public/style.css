@@ -16,3 +16,13 @@ dialog{border:1px solid var(--line);border-radius:6px;max-width:680px;width:92%}
 .mr,.sr{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:.4rem}.sr{grid-template-columns:1fr 1fr}textarea{min-height:4rem}
 @media(max-width:640px){.mr,.sr{grid-template-columns:1fr}}
 label.ic{display:inline-block;padding:.15rem .5rem;border-radius:4px;background:var(--spruce);color:#fff;cursor:pointer;margin:0}label.ic:hover{background:#2b5249}
+.i{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;background:currentColor;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
+.i-flip{transform:scaleX(-1)}
+.i-play{-webkit-mask-image:url(icons/play.png);mask-image:url(icons/play.png)}
+.i-pause{-webkit-mask-image:url(icons/pause.svg);mask-image:url(icons/pause.svg)}
+.i-stop{-webkit-mask-image:url(icons/stop.png);mask-image:url(icons/stop.png)}
+.i-rew{-webkit-mask-image:url(icons/rew.png);mask-image:url(icons/rew.png)}
+.i-upload{-webkit-mask-image:url(icons/upload.png);mask-image:url(icons/upload.png)}
+.i-trash{-webkit-mask-image:url(icons/trash.png);mask-image:url(icons/trash.png)}
+.i-rec{-webkit-mask-image:url(icons/rec.png);mask-image:url(icons/rec.png)}
+.i-edit{-webkit-mask-image:url(icons/edit.png);mask-image:url(icons/edit.png)}
