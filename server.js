@@ -84,6 +84,22 @@ app.post('/api/import/audio',need('editor'),up.array('files',1000),(q,s)=>{const
   if(c.length>1){res='tveksam';why='Flera ord matchar, kopplad till första'}
   c[0].audio.push({id:id(),file:f.filename,name:n,by:q.u.username,at:now()});L(res,why)});
  save();s.json(mklog('ljud',q.u.username,log))});
+const upt=multer({dest:os.tmpdir()});
+app.post('/api/import/backup',need('admin'),upt.single('file'),(q,s)=>{if(!q.file)return s.status(400).send('Ingen fil');
+ const x=fs.mkdtempSync(path.join(os.tmpdir(),'imp'));
+ try{execFileSync('tar',['xzf',q.file.path,'-C',x]);
+  if(!fs.existsSync(path.join(x,'db.json')))return s.status(400).send('Filen är ingen export eller backup (db.json saknas)');
+  const inc=(JSON.parse(fs.readFileSync(path.join(x,'db.json'))).words||[]).filter(w=>!w.del),log=[];let nya=0,over=0,saknas=0;
+  inc.forEach(w=>{w.audio=(w.audio||[]).filter(a=>!a.del);const miss=[];
+   w.audio=w.audio.filter(a=>{const f=path.join(x,'audio',path.basename(a.file));if(!fs.existsSync(f)){miss.push(a.file);return false}fs.copyFileSync(f,P('audio',path.basename(a.file)));return true});
+   saknas+=miss.length;
+   const ex=live().find(e=>e.id==w.id)||live().find(e=>e.term.toLowerCase()==w.term.toLowerCase());
+   if(ex){const keep=new Set(w.audio.map(a=>a.file));ex.audio.forEach(a=>{if(!a.del&&!keep.has(a.file))trash(a.file)});db.words[db.words.indexOf(ex)]={...w,id:ex.id};over++}
+   else{db.words.push(w);nya++}
+   log.push([w.id,w.term,miss.length?'tveksam':'lyckad',(ex?'Överskriven':'Ny')+(miss.length?'; ljudfiler saknas i filen: '+miss.join(', '):'')])});
+  save();s.json({...mklog('aterstallning',q.u.username,log),nya,over,saknas})}
+ catch(e){console.error(e);s.status(400).send('Kunde inte läsa filen: '+e.message)}
+ finally{fs.rmSync(x,{recursive:true,force:true});fs.unlink(q.file.path,()=>{})}});
 app.get('/api/logs',need('editor'),(q,s)=>s.json(ls('logs')));
 app.get('/api/logs/:f',need('editor'),(q,s)=>s.download(P('logs',path.basename(q.params.f))));
 

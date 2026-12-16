@@ -26,3 +26,5 @@ label.ic{display:inline-block;padding:.15rem .5rem;border-radius:4px;background:
 .i-trash{-webkit-mask-image:url(icons/trash.png);mask-image:url(icons/trash.png)}
 .i-rec{-webkit-mask-image:url(icons/rec.png);mask-image:url(icons/rec.png)}
 .i-edit{-webkit-mask-image:url(icons/edit.png);mask-image:url(icons/edit.png)}
+td button[data-act],.au button[data-act],label.ic{background:none;border:1px solid transparent;color:var(--ink);padding:.15rem .3rem;margin:0}
+td button[data-act]:hover,.au button[data-act]:hover,label.ic:hover{background:#e4ece9;border-color:var(--line)}

@@ -16,3 +16,9 @@ Node 18+ och `tar` krävs. Kör `npm install --omit=dev`, sätt `DATA_DIR`, `POR
 ## Sidor
 `/` publik · `/edit.html` redigering (redaktör/admin) · `/admin.html` administration.
 Backup tas automatiskt 1 gång/dygn (14 sparas), raderat rensas efter 30 dagar.
+
+## Importera export eller backup
+Admin → *Importera export eller backup*. Välj en `.tar.gz` från Exportera eller Backup. Ord med samma id eller uppslagsord skrivs över, nya läggs till, och ljudfiler följer med. Användare och inställningar påverkas inte. Resultatet loggas.
+
+## CSV-import: vad styr kolumnerna?
+Rubrikraden (första raden) styr. Systemet läser varje kolumn efter dess rubrik, inte efter position. Kolumnernas ordning är därför fri, valfria kolumner kan utelämnas och okända kolumner ignoreras. Se `public/exempel_import.csv` (finns också som nedladdning på redigeringssidan).
