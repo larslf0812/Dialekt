@@ -1,4 +1,4 @@
-# Härjedalsk ordbok
+# Ordbok på Härjedalska
 
 Node.js (Express) + HTML. Data lagras i `DATA_DIR` (standard `./data`): `db.json`, `audio/`, `deleted/`, `backups/`, `logs/`.
 

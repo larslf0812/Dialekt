@@ -17,7 +17,8 @@ const fill=(b,w,u)=>{w.term=String(b.term||'').trim();
  w.meanings=(b.meanings||[]).map(m=>({pos:m.pos||'',meaning:m.meaning||'',places:[].concat(m.places||[])}));
  w.links=(b.links||[]).filter(l=>/^https?:\/\//.test(l));
  const old=new Map((w.samples||[]).map(s=>[s.id,s]));
- w.samples=(b.samples||[]).filter(s=>s.text).map(s=>Object.assign(old.get(s.id)||{id:id(),by:u,at:now()},{text:s.text,translation:s.translation||''}))};
+ w.samples=(b.samples||[]).filter(s=>s.text).map(s=>Object.assign(old.get(s.id)||{id:id(),by:u,at:now()},{text:s.text,translation:s.translation||''}));
+ (w.audio||[]).forEach(a=>{if(a.sample&&!w.samples.some(s=>s.id==a.sample))delete a.sample})};
 const csv=t=>{t=t.replace(/^\uFEFF/,'');const d=(l=>l.includes(';')?';':l.includes('\t')?'\t':',')(t.split('\n')[0]),rows=[];let r=[],f='',q=false;
  for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
  else if(c=='"')q=true;else if(c==d){r.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;r.push(f);f='';rows.push(r);r=[]}else f+=c}
@@ -43,7 +44,7 @@ app.post('/api/logout',(q,s)=>{delete S[(/sid=(\w+)/.exec(q.headers.cookie||'')|
 app.get('/api/words',need('public'),(q,s)=>{const t=(q.query.q||'').toLowerCase(),k=q.query.sort=='meaning'?w=>w.meanings[0]?.meaning||'':w=>w.term;
  s.json(live().filter(w=>!t||[w.term,...w.meanings.flatMap(m=>[m.meaning,...m.places])].join('\n').toLowerCase().includes(t)).sort((a,b)=>k(a).localeCompare(k(b),'sv')).map(pub))});
 app.get('/audio/:f',need('public'),(q,s)=>s.sendFile(P('audio',path.basename(q.params.f))));
-app.get('/api/report.pdf',need('public'),(q,s)=>{const d=new PDF({margin:50});s.type('pdf');d.pipe(s);d.font('Helvetica-Bold').fontSize(20).text('Härjedalsk ordbok').moveDown();
+app.get('/api/report.pdf',need('public'),(q,s)=>{const d=new PDF({margin:50});s.type('pdf');d.pipe(s);d.font('Helvetica-Bold').fontSize(20).text('Ordbok på Härjedalska').moveDown();
  live().sort((a,b)=>a.term.localeCompare(b.term,'sv')).forEach(w=>{d.font('Helvetica-Bold').fontSize(12).text(w.term,{continued:true}).font('Helvetica').text('  '+w.meanings.map(m=>[m.pos,m.meaning,m.places.length?'('+m.places.join(', ')+')':''].filter(Boolean).join(' ')).join('; '));
  w.samples.forEach(x=>d.fontSize(10).text(`"${x.text}" (${x.translation})`,{indent:15}));d.moveDown(.5)});d.end()});
 
@@ -54,7 +55,7 @@ app.put('/api/words/:id',need('editor'),(q,s)=>{const w=find(q.params.id);if(!w)
 app.delete('/api/words/:id',need('editor'),(q,s)=>{const w=find(q.params.id);if(!w)return s.status(404).end();
  w.del=now();w.deleted_by=q.u.username;w.audio.forEach(a=>{if(!a.del){a.del=now();trash(a.file)}});save();s.end()});
 app.post('/api/words/:id/audio',need('editor'),up.single('file'),(q,s)=>{const w=find(q.params.id);if(!w||!q.file)return s.status(400).end();
- w.audio.push({id:id(),file:q.file.filename,name:nm(q.file),by:q.u.username,at:now()});save();s.json(pub(w))});
+ w.audio.push({id:id(),file:q.file.filename,name:nm(q.file),by:q.u.username,at:now(),sample:w.samples.some(x=>x.id==q.body.sample)?q.body.sample:undefined});save();s.json(pub(w))});
 app.delete('/api/words/:id/audio/:a',need('editor'),(q,s)=>{const w=find(q.params.id),a=w&&w.audio.find(x=>x.id==q.params.a&&!x.del);if(!a)return s.status(404).end();a.del=now();trash(a.file);save();s.end()});
 
 app.post('/api/import/csv',need('editor'),(q,s)=>{const rows=csv(q.body.text||'');if(!rows.length)return s.status(400).send('Tom fil');
