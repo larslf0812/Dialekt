@@ -1,5 +1,10 @@
 # Ändringslogg
 
+## v1.2.3 – 2026-12-27
+- Varje ändring av en post, även av Expert och Administratör, gör att posten väntar på nytt godkännande. Därmed blir Godkänn aktiv igen efter redigering. Poster som Expert eller Administratör skapar är fortfarande godkända direkt.
+- Gäller redigering av ord, betydelser, språkprov och länkar samt tillägg och radering av ljud.
+- Ingen e-postavisering skickas till den som själv fattade beslutet. Det loggas som överhoppat.
+
 ## v1.2.2 – 2026-12-27
 - Godkänn och Godkänn ej visas nu alltid tillsammans för Expert och Administratör. Knappen som motsvarar postens nuvarande status är gråad (en redan godkänd post har gråad Godkänn). Tidigare doldes Godkänn på godkända poster.
 

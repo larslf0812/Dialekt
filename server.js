@@ -15,12 +15,13 @@ const ST=w=>w.status||'godkand',isX=u=>LV[u.role]>=LV.expert,EM=/^[^\s@]+@[^\s@]
 const pubP=w=>({...pub(w),status:undefined,decision:undefined,submitted_by:undefined,submitted_at:undefined});
 const content=w=>JSON.parse(JSON.stringify({term:w.term,meanings:w.meanings,samples:(w.samples||[]).map(s=>({text:s.text,translation:s.translation})),links:w.links}));
 const audit=(u,w,action,detail)=>{(db.audit=db.audit||[]).push({id:id(),at:now(),user:u.username,role:u.role,word:w.id,term:w.term,action,detail:detail||null})};
-const touch=(w,u)=>{if(!isX(u)){w.status='vantar';w.submitted_by=u.username;w.submitted_at=now();delete w.decision}};
+const touch=(w,u)=>{w.status='vantar';w.submitted_by=u.username;w.submitted_at=now();delete w.decision};
 let mailer=null;try{if(process.env.SMTP_HOST)mailer=require('nodemailer').createTransport({host:process.env.SMTP_HOST,port:+process.env.SMTP_PORT||587,secure:process.env.SMTP_SECURE=='true',auth:process.env.SMTP_USER?{user:process.env.SMTP_USER,pass:process.env.SMTP_PASS}:undefined})}catch(e){console.error('nodemailer saknas: kör npm install')}
 const mail=async(to,subject,text)=>{if(!db.settings.mailEnabled){fs.appendFileSync(P('logs','mail-outbox.log'),`--- ${now()} (PAUSAD, ej skickat)\nTill: ${to}\nÄmne: ${subject}\n${text}\n`);return 'pausad: e-postavisering är inte aktiverad (sparat i logs/mail-outbox.log)'}
  if(!mailer){fs.appendFileSync(P('logs','mail-outbox.log'),`--- ${now()}\nTill: ${to}\nÄmne: ${subject}\n${text}\n`);return 'ej skickat: SMTP är inte konfigurerat (sparat i logs/mail-outbox.log)'}
  try{await mailer.sendMail({from:process.env.SMTP_FROM||process.env.SMTP_USER,to,subject,text});return 'skickat'}catch(e){return 'misslyckades: '+e.message}};
 const notify=async(w,res,by,comment)=>{for(const n of new Set([w.created_by,w.submitted_by].filter(Boolean))){const u=db.users.find(x=>x.username==n);
+  if(n==by.username){audit(by,w,'avisering',{till:n,resultat:'hoppades över: mottagaren är samma person som fattade beslutet'});continue}
   if(!u||!u.email){audit(by,w,'avisering',{till:n,resultat:'ingen e-postadress registrerad'});continue}
   const ok=res=='godkand',subj=`Din post "${w.term}" är ${ok?'godkänd':'inte godkänd'}`,
   text=`Hej ${u.username},\n\nPosten "${w.term}" har ${ok?'godkänts':'inte godkänts'} av ${by.username} (${now().slice(0,10)}).\n${comment?'\nKommentar: '+comment+'\n':''}${process.env.BASE_URL?'\n'+process.env.BASE_URL+'/edit.html\n':''}\nOrdbok på Härjedalska`;
@@ -64,7 +65,7 @@ app.get('/api/report.pdf',need('public'),(q,s)=>{const d=new PDF({margin:50});s.
  w.samples.forEach(x=>d.fontSize(10).text(`"${x.text}" (${x.translation})`,{indent:15}));d.moveDown(.5)});d.end()});
 
 app.post('/api/words',need('editor'),(q,s)=>{const w={id:id(),created_by:q.u.username,created_at:now(),audio:[],samples:[],status:isX(q.u)?'godkand':'vantar'};fill(q.body,w,q.u.username);
- if(!w.term)return s.status(400).send('Uppslagsord saknas');touch(w,q.u);db.words.push(w);audit(q.u,w,'skapad',{after:content(w)});save();s.json(pub(w))});
+ if(!w.term)return s.status(400).send('Uppslagsord saknas');if(!isX(q.u))touch(w,q.u);db.words.push(w);audit(q.u,w,'skapad',{after:content(w)});save();s.json(pub(w))});
 app.put('/api/words/:id',need('editor'),(q,s)=>{const w=find(q.params.id);if(!w)return s.status(404).end();const before=content(w);fill(q.body,w,q.u.username);
  if(!w.term)return s.status(400).send('Uppslagsord saknas');w.updated_by=q.u.username;w.updated_at=now();touch(w,q.u);audit(q.u,w,'ändrad',{before,after:content(w)});save();s.json(pub(w))});
 app.delete('/api/words/:id',need('editor'),(q,s)=>{const w=find(q.params.id);if(!w)return s.status(404).end();
