@@ -1,5 +1,5 @@
 # Ordbok på Härjedalska
-Version 1.2.5 (v1.0 frusen 2026-12-20). Se CHANGELOG.md.
+Version 1.3.1 (v1.0 frusen 2026-12-20). Se CHANGELOG.md.
 
 Node.js (Express) + HTML. Data lagras i `DATA_DIR` (standard `./data`): `db.json`, `audio/`, `deleted/`, `backups/`, `logs/`.
 
@@ -26,3 +26,6 @@ Rubrikraden (första raden) styr. Systemet läser varje kolumn efter dess rubrik
 
 ## Expert, granskning och e-post
 Roller: Läsare, Redaktör, Expert, Administratör. Redaktörens poster väntar på godkännande av Expert innan de visas publikt. E-post skickas via SMTP: sätt `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE` (true/false), `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` och gärna `BASE_URL` och `ADMIN_EMAIL`. E-postaviseringen är pausad som standard; aktivera den i admin (Inställningar) vid produktionssättning. Utan SMTP, eller medan den är pausad, sparas meddelanden i `DATA_DIR/logs/mail-outbox.log`.
+
+## Stavningsregler för uppslagsord
+Reglerna ligger i `public/spelling-rules.json` (mönster, ersättning och meddelande). Ändra filen och starta om servern för att ändra reglerna.

@@ -1,0 +1,89 @@
+[
+ {
+  "id": "ks",
+  "pattern": "ks",
+  "flags": "i",
+  "replace": "x",
+  "message": "innehåller \"ks\" och stavas troligen med \"x\""
+ },
+ {
+  "id": "L",
+  "pattern": "L",
+  "flags": "",
+  "replace": "ł",
+  "message": "innehåller versalt \"L\" och stavas troligen med \"ł\""
+ },
+ {
+  "id": "a-circumflex",
+  "pattern": "[âÂ]",
+  "flags": "",
+  "replace": null,
+  "message": "innehåller \"â\" eller \"Â\". Kontrollera att stavningen är avsiktlig"
+ },
+ {
+  "id": "o-circumflex",
+  "pattern": "[ôÔ]",
+  "flags": "",
+  "replace": null,
+  "message": "innehåller \"ô\" eller \"Ô\". Kontrollera att stavningen är avsiktlig"
+ },
+ {
+  "id": "u-circumflex",
+  "pattern": "[ûÛÜ]",
+  "flags": "",
+  "replace": null,
+  "message": "innehåller \"û\", \"Û\" eller \"Ü\". Kontrollera att stavningen är avsiktlig"
+ },
+ {
+  "id": "ck",
+  "pattern": "ck",
+  "flags": "i",
+  "map": {
+   "ck": "kk",
+   "Ck": "Kk",
+   "cK": "kK",
+   "CK": "KK"
+  },
+  "message": "innehåller \"ck\" och stavas troligen med \"kk\""
+ },
+ {
+  "id": "c",
+  "pattern": "[cC](?![kK])",
+  "flags": "",
+  "map": {
+   "c": "s",
+   "C": "S"
+  },
+  "message": "innehåller \"c\" eller \"C\" och stavas troligen med \"s\" respektive \"S\""
+ },
+ {
+  "id": "z",
+  "pattern": "[zZ]",
+  "flags": "",
+  "map": {
+   "z": "s",
+   "Z": "S"
+  },
+  "message": "innehåller \"z\" eller \"Z\" och stavas troligen med \"s\" respektive \"S\""
+ },
+ {
+  "id": "q",
+  "pattern": "[qQ]",
+  "flags": "",
+  "map": {
+   "q": "k",
+   "Q": "K"
+  },
+  "message": "innehåller \"q\" eller \"Q\" och stavas troligen med \"k\" respektive \"K\""
+ },
+ {
+  "id": "w",
+  "pattern": "[wW]",
+  "flags": "",
+  "map": {
+   "w": "v",
+   "W": "V"
+  },
+  "message": "innehåller \"w\" eller \"W\" och stavas troligen med \"v\" respektive \"V\""
+ }
+]

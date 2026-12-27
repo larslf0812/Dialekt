@@ -26,6 +26,7 @@ const notify=async(w,res,by,comment)=>{for(const n of new Set([w.created_by,w.su
   const ok=res=='godkand',subj=`Din post "${w.term}" är ${ok?'godkänd':'inte godkänd'}`,
   text=`Hej ${u.username},\n\nPosten "${w.term}" har ${ok?'godkänts':'inte godkänts'} av ${by.username} (${now().slice(0,10)}).\n${comment?'\nKommentar: '+comment+'\n':''}${process.env.BASE_URL?'\n'+process.env.BASE_URL+'/edit.html\n':''}\nOrdbok på Härjedalska`;
   audit(by,w,'avisering',{till:u.email,ämne:subj,resultat:await mail(u.email,subj,text)})}save()};
+let RULES=[];try{RULES=JSON.parse(fs.readFileSync(path.join(__dirname,'public','spelling-rules.json'),'utf8'))}catch(e){console.error('Kunde inte läsa spelling-rules.json',e.message)}
 const nm=f=>Buffer.from(f.originalname,'latin1').toString('utf8');
 const up=multer({storage:multer.diskStorage({destination:P('audio'),filename:(q,f,cb)=>cb(null,id()+path.extname(f.originalname).toLowerCase())})});
 const fill=(b,w,u)=>{w.term=String(b.term||'').trim();
@@ -87,7 +88,7 @@ app.post('/api/import/csv',need('editor'),(q,s)=>{const rows=csv(q.body.text||''
   if(r.length>h.length)return L('felande','Fler kolumner än rubriker');
   if(!o.uppslagsord||!o.betydelse)return L('felande','Uppslagsord eller betydelse saknas');
   if((o.lank||'').split('|').some(x=>x&&!/^https?:\/\//.test(x)))return L('felande','Ogiltig webbadress');
-  if(/ks/i.test(o.uppslagsord))why.push('Uppslagsordet innehåller "ks" och stavas troligen med "x", kontrollera stavningen');
+  RULES.filter(r=>new RegExp(r.pattern,r.flags).test(o.uppslagsord)).forEach(r=>why.push('Uppslagsordet '+r.message));
   const sv=({godkand:'godkand',ejgodkand:'vantar',vantar:'vantar',vantarpagranskning:'vantar',ejgranskad:'vantar',ickegodkand:'nekad',nekad:'nekad'})[(o.status||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'')];
   if(!sv)return L('felande','Status saknas eller är ogiltig (godkänd, ej godkänd eller icke godkänd)');
   const eff=isX(q.u)?sv:'vantar';if(eff!=sv)why.push('Status "'+o.status+'" kräver Expert, satt till väntar på granskning');

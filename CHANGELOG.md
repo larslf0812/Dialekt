@@ -1,5 +1,20 @@
 # Ändringslogg
 
+## v1.3.1 – 2026-12-27
+Fler stavningsregler för uppslagsord (varning före sparning, förslag med bevarad versal/gemen):
+- "ck" → troligen "kk"
+- "c"/"C" → troligen "s"/"S" (utom i "ck", som träffas av ck-regeln)
+- "z"/"Z" → troligen "s"/"S"
+- "q"/"Q" → troligen "k"/"K"
+- "w"/"W" → troligen "v"/"V"
+
+## v1.3.0 – 2026-12-27
+- Regelverk för stavning av uppslagsord, definierat i `public/spelling-rules.json` (kan ändras utan kodändring). Reglerna ger en varning innan posten sparas, med möjlighet att spara ändå eller ändra:
+  - innehåller "ks" → troligen "x"
+  - innehåller versalt "L" → troligen "ł"
+  - innehåller "â"/"Â", "ô"/"Ô" eller "û"/"Û"/"Ü" → kontrollera att stavningen är avsiktlig
+- Vid CSV-import sparas ordet men raden loggas som tveksam med varningarna.
+
 ## v1.2.5 – 2026-12-27
 - Stavningsregel för uppslagsord: innehåller ordet "ks" visas en varning innan det sparas, med förslag på stavning med "x". Användaren kan spara ändå eller gå tillbaka och ändra.
 - Vid CSV-import sparas ordet men raden loggas som tveksam med samma varning.

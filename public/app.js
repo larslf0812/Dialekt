@@ -22,12 +22,15 @@ function toolbar(){$('#list').innerHTML=`<div class="bar"><input id="q" type="se
  if($('#stf'))$('#stf').onchange=load;$('#q').oninput=()=>{clearTimeout(window.tm);window.tm=setTimeout(load,250)};load()}
 const mrow=m=>`<div class="mr"><input placeholder="Ordklass &amp; böjning" value="${e(m.pos)}"><input placeholder="Betydelse (svenska)" value="${e(m.meaning)}"><input placeholder="Socken/By (kommaavgränsat)" value="${e((m.places||[]).join(', '))}"></div>`;
 const srow=s=>`<div class="sr" data-id="${e(s.id)}"><input placeholder="Språkprov" value="${e(s.text)}"><input placeholder="Översättning" value="${e(s.translation)}"></div>`;
+let rules=[];fetch('spelling-rules.json').then(r=>r.json()).then(x=>rules=x).catch(()=>{});
+function spellWarn(t){const hit=rules.filter(r=>new RegExp(r.pattern,r.flags).test(t));if(!hit.length)return '';let sug=t;hit.forEach(r=>{const g=new RegExp(r.pattern,r.flags+'g');if(r.map)sug=sug.replace(g,m=>r.map[m]??m);else if(r.replace)sug=sug.replace(g,r.replace)});
+ return `Varning för uppslagsordet "${t}":\n`+hit.map(r=>'• Ordet '+r.message+'.').join('\n')+(sug!=t?`\n\nFörslag: "${sug}"`:'')+'\n\nTryck OK för att spara ändå, eller Avbryt för att ändra stavningen.'}
 function form(w){w=w||{meanings:[{}],samples:[],links:[]};const d=$('#f');
  d.innerHTML=`<form><h2>${w.id?'Redigera ord':'Nytt ord'}</h2><input id="ft" placeholder="Uppslagsord" value="${e(w.term)}" required><h3>Betydelser</h3><div id="ms">${w.meanings.map(m=>mrow(m)).join('')}</div><button type="button" data-act="addm">+ Betydelse</button><h3>Språkprov</h3><div id="ss">${w.samples.map(s=>srow(s)).join('')}</div><button type="button" data-act="adds">+ Språkprov</button><h3>Länkar (en per rad)</h3><textarea id="fl">${e((w.links||[]).join('\n'))}</textarea><div class="row"><button>Spara ord</button><button type="button" data-act="cancel">Avbryt</button></div></form>`;
  d.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const g=(i,f)=>[...$(i).children].map(f),v=r=>r.querySelectorAll('input');
   const body={term:$('#ft').value,meanings:g('#ms',r=>{const i=v(r);return{pos:i[0].value,meaning:i[1].value,places:i[2].value.split(',').map(x=>x.trim()).filter(Boolean)}}).filter(m=>m.meaning||m.pos),
    samples:g('#ss',r=>({id:r.dataset.id,text:v(r)[0].value,translation:v(r)[1].value})),links:$('#fl').value.split('\n').map(x=>x.trim()).filter(Boolean)};
-  const tw=body.term.trim();if(/ks/i.test(tw)&&!confirm(`Varning: uppslagsordet "${tw}" innehåller "ks". Det stavas troligen med "x", till exempel "${tw.replace(/ks/gi,'x')}".\n\nTryck OK för att spara ändå, eller Avbryt för att ändra stavningen.`))return;
+  const wr=spellWarn(body.term.trim());if(wr&&!confirm(wr))return;
   await api(w.id?'/api/words/'+w.id:'/api/words',body,w.id?'PUT':'POST');d.close();load()};d.showModal()}
 async function record(b,w,sid){if(rec){rec.stop();return}let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch{return alert('Mikrofonen kräver HTTPS och ditt tillstånd.')}
  const ch=[];rec=new MediaRecorder(st);rec.ondataavailable=x=>ch.push(x.data);
