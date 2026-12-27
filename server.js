@@ -50,6 +50,7 @@ const purge=()=>{const lim=Date.now()-DAYS*864e5;db.words=db.words.filter(w=>!w.
 
 const app=express();app.set('trust proxy',1);app.use(express.json({limit:'20mb'}));
 app.use(express.static(path.join(__dirname,'public')));
+app.get('/api/version',(q,s)=>s.json({version:require('./package.json').version}));
 app.get('/api/me',(q,s)=>s.json(user(q)||{}));
 app.post('/api/login',(q,s)=>{const u=db.users.find(x=>x.username==q.body.username&&x.active);
  if(!u||!(()=>{try{return crypto.timingSafeEqual(Buffer.from(hash(q.body.password||'',u.hash.split(':')[0])),Buffer.from(u.hash))}catch{return false}})())return s.status(401).send('Fel');
@@ -64,8 +65,8 @@ app.get('/api/report.pdf',need('public'),(q,s)=>{const d=new PDF({margin:50});s.
  live().filter(w=>ST(w)=='godkand').sort((a,b)=>a.term.localeCompare(b.term,'sv')).forEach(w=>{d.font('Helvetica-Bold').fontSize(12).text(w.term,{continued:true}).font('Helvetica').text('  '+w.meanings.map(m=>[m.pos,m.meaning,m.places.length?'('+m.places.join(', ')+')':''].filter(Boolean).join(' ')).join('; '));
  w.samples.forEach(x=>d.fontSize(10).text(`"${x.text}" (${x.translation})`,{indent:15}));d.moveDown(.5)});d.end()});
 
-app.post('/api/words',need('editor'),(q,s)=>{const w={id:id(),created_by:q.u.username,created_at:now(),audio:[],samples:[],status:isX(q.u)?'godkand':'vantar'};fill(q.body,w,q.u.username);
- if(!w.term)return s.status(400).send('Uppslagsord saknas');if(!isX(q.u))touch(w,q.u);db.words.push(w);audit(q.u,w,'skapad',{after:content(w)});save();s.json(pub(w))});
+app.post('/api/words',need('editor'),(q,s)=>{const w={id:id(),created_by:q.u.username,created_at:now(),audio:[],samples:[],status:'vantar'};fill(q.body,w,q.u.username);
+ if(!w.term)return s.status(400).send('Uppslagsord saknas');touch(w,q.u);db.words.push(w);audit(q.u,w,'skapad',{after:content(w)});save();s.json(pub(w))});
 app.put('/api/words/:id',need('editor'),(q,s)=>{const w=find(q.params.id);if(!w)return s.status(404).end();const before=content(w);fill(q.body,w,q.u.username);
  if(!w.term)return s.status(400).send('Uppslagsord saknas');w.updated_by=q.u.username;w.updated_at=now();touch(w,q.u);audit(q.u,w,'ändrad',{before,after:content(w)});save();s.json(pub(w))});
 app.delete('/api/words/:id',need('editor'),(q,s)=>{const w=find(q.params.id);if(!w)return s.status(404).end();
@@ -86,6 +87,7 @@ app.post('/api/import/csv',need('editor'),(q,s)=>{const rows=csv(q.body.text||''
   if(r.length>h.length)return L('felande','Fler kolumner än rubriker');
   if(!o.uppslagsord||!o.betydelse)return L('felande','Uppslagsord eller betydelse saknas');
   if((o.lank||'').split('|').some(x=>x&&!/^https?:\/\//.test(x)))return L('felande','Ogiltig webbadress');
+  if(/ks/i.test(o.uppslagsord))why.push('Uppslagsordet innehåller "ks" och stavas troligen med "x", kontrollera stavningen');
   const sv=({godkand:'godkand',ejgodkand:'vantar',vantar:'vantar',vantarpagranskning:'vantar',ejgranskad:'vantar',ickegodkand:'nekad',nekad:'nekad'})[(o.status||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'')];
   if(!sv)return L('felande','Status saknas eller är ogiltig (godkänd, ej godkänd eller icke godkänd)');
   const eff=isX(q.u)?sv:'vantar';if(eff!=sv)why.push('Status "'+o.status+'" kräver Expert, satt till väntar på granskning');

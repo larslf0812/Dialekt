@@ -1,5 +1,13 @@
 # Ändringslogg
 
+## v1.2.5 – 2026-12-27
+- Stavningsregel för uppslagsord: innehåller ordet "ks" visas en varning innan det sparas, med förslag på stavning med "x". Användaren kan spara ändå eller gå tillbaka och ändra.
+- Vid CSV-import sparas ordet men raden loggas som tveksam med samma varning.
+
+## v1.2.4 – 2026-12-27
+- Versionsnumret visas i sidhuvudet på alla tre sidor.
+- Nya poster godkänns aldrig automatiskt. Även när Expert eller Administratör skapar ett ord får det status Väntar på granskning och måste godkännas med Godkänn. (Vid CSV-import gäller statusen som anges i filen.)
+
 ## v1.2.3 – 2026-12-27
 - Varje ändring av en post, även av Expert och Administratör, gör att posten väntar på nytt godkännande. Därmed blir Godkänn aktiv igen efter redigering. Poster som Expert eller Administratör skapar är fortfarande godkända direkt.
 - Gäller redigering av ord, betydelser, språkprov och länkar samt tillägg och radering av ljud.

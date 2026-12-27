@@ -27,6 +27,7 @@ function form(w){w=w||{meanings:[{}],samples:[],links:[]};const d=$('#f');
  d.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const g=(i,f)=>[...$(i).children].map(f),v=r=>r.querySelectorAll('input');
   const body={term:$('#ft').value,meanings:g('#ms',r=>{const i=v(r);return{pos:i[0].value,meaning:i[1].value,places:i[2].value.split(',').map(x=>x.trim()).filter(Boolean)}}).filter(m=>m.meaning||m.pos),
    samples:g('#ss',r=>({id:r.dataset.id,text:v(r)[0].value,translation:v(r)[1].value})),links:$('#fl').value.split('\n').map(x=>x.trim()).filter(Boolean)};
+  const tw=body.term.trim();if(/ks/i.test(tw)&&!confirm(`Varning: uppslagsordet "${tw}" innehåller "ks". Det stavas troligen med "x", till exempel "${tw.replace(/ks/gi,'x')}".\n\nTryck OK för att spara ändå, eller Avbryt för att ändra stavningen.`))return;
   await api(w.id?'/api/words/'+w.id:'/api/words',body,w.id?'PUT':'POST');d.close();load()};d.showModal()}
 async function record(b,w,sid){if(rec){rec.stop();return}let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch{return alert('Mikrofonen kräver HTTPS och ditt tillstånd.')}
  const ch=[];rec=new MediaRecorder(st);rec.ondataavailable=x=>ch.push(x.data);
@@ -64,3 +65,4 @@ async function admin(){const[u,s,l,b,au,ra]=await Promise.all(['/api/users','/ap
  $('#who').innerHTML=me.username?`${e(me.username)} (${me.role}) <a href="#" data-act="out">Logga ut</a>`:'<a href="#" data-act="in">Logga in</a>';
  const lv={reader:1,editor:2,expert:3,admin:4},min={edit:2,admin:4}[M]||0;if((lv[me.role]||0)<min){document.querySelectorAll('.panel').forEach(x=>x.hidden=true);const RL={reader:'Läsare',editor:'Redaktör',expert:'Expert',admin:'Administratör'},nd=M=='admin'?'Administratör':'Redaktör, Expert eller Administratör';
   $('#list').innerHTML=me.username?`<p>Du är inloggad som ${e(me.username)} (${RL[me.role]||e(me.role)}). Den här sidan kräver ${nd}. Be en administratör ändra din roll, eller logga in med en annan användare.</p>`:`<p>Du måste logga in som ${nd} för att använda den här sidan.</p>`;if(!me.username)$('#login').showModal();return}M=='admin'?admin():toolbar()})();
+fetch('/api/version').then(r=>r.json()).then(v=>{$('#ver').textContent='v'+v.version}).catch(()=>{});

@@ -1,5 +1,5 @@
 # Ordbok på Härjedalska
-Version 1.2.3 (v1.0 frusen 2026-12-20). Se CHANGELOG.md.
+Version 1.2.5 (v1.0 frusen 2026-12-20). Se CHANGELOG.md.
 
 Node.js (Express) + HTML. Data lagras i `DATA_DIR` (standard `./data`): `db.json`, `audio/`, `deleted/`, `backups/`, `logs/`.
 
