@@ -1,0 +1,32 @@
+# Ändringslogg
+
+## v1.1.1 – 2026-12-27
+- E-postaviseringen är **pausad som standard**. Administratören aktiverar den under Inställningar i admin när systemet sätts i produktion. Medan den är pausad skickas ingen e-post; meddelandet sparas i `logs/mail-outbox.log` och loggas som "pausad" i granskningsloggen.
+
+## v1.1.0 – 2026-12-27
+Ny roll Expert och granskning av poster.
+
+- Ny roll **Expert**. Experten kan godkänna eller inte godkänna poster och ändra hela posten. Administratör har samma rättigheter.
+- Alla användare måste ha en e-postadress (administratören anger den vid registrering, och i admin syns användare som saknar den).
+- Poster som skapas eller ändras av Redaktör får status *Väntar på granskning* och visas inte publikt förrän de är godkända. Poster från Expert är godkända direkt. Befintliga poster räknas som godkända.
+- Expert kan filtrera på *Endast ej godkända* (väntar och icke godkända).
+- Expert kan välja *Godkänn ej* (icke godkänd), med valfri kommentar.
+- Granskningslogg över alla ändringar och beslut, med före och efter. Visas i admin och kan laddas ner som CSV.
+- Upphovspersonen aviseras via e-post vid godkänd och icke godkänd. Kräver SMTP-inställningar (se installationsmanualen). Utan SMTP sparas meddelandet i `logs/mail-outbox.log`.
+- Ny beroende: `nodemailer` (kör `npm install`).
+
+## v1.0.0 – 2026-12-20
+Första frysta versionen.
+
+- Tre sidor: publik ordlista, redigering och administration.
+- Ord med flera betydelser, byar, språkprov och länkar. Skapare och tid sparas för ord, språkprov och ljud.
+- Ljudfiler (uppladdning och inspelning) kopplade till ordet eller till ett specifikt språkprov. Play, stopp och spola bakåt.
+- Fri sökning på ord, betydelse och by. Publik sortering på ord eller svenska.
+- CSV-import med logg (lyckade, tveksamma, felande) och exempelfil. Import av ljudkatalog med logg.
+- Radering flyttar till raderade filer och sparas i 1 månad.
+- Roller: Läsare, Redaktör, Administratör. Valfritt inloggningskrav för publika sidan.
+- Backup dagligen och manuellt, export av hela systemet och import av export eller backup (dubbletter skrivs över).
+- Ordbok som PDF.
+- Dokument: kravspecifikation, användarmanual, installationsmanual, testspecifikation, flyer, presentation.
+
+Känt: programmet är inte testkört mot en riktig installation. Kör testspecifikationen innan driftsättning.

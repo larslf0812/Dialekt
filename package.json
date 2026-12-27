@@ -1,1 +1,17 @@
-{"name":"harjedalsk-ordbok","version":"1.0.0","private":true,"scripts":{"start":"node server.js"},"engines":{"node":">=18"},"dependencies":{"express":"^4.19.2","multer":"^1.4.5-lts.1","pdfkit":"^0.15.0"}}
+{
+ "name": "ordbok-pa-harjedalska",
+ "version": "1.1.1",
+ "private": true,
+ "scripts": {
+  "start": "node server.js"
+ },
+ "engines": {
+  "node": ">=18"
+ },
+ "dependencies": {
+  "express": "^4.19.2",
+  "multer": "^1.4.5-lts.1",
+  "pdfkit": "^0.15.0",
+  "nodemailer": "^6.9.14"
+ }
+}
