@@ -1,5 +1,8 @@
 # Ändringslogg
 
+## v1.2.2 – 2026-12-27
+- Godkänn och Godkänn ej visas nu alltid tillsammans för Expert och Administratör. Knappen som motsvarar postens nuvarande status är gråad (en redan godkänd post har gråad Godkänn). Tidigare doldes Godkänn på godkända poster.
+
 ## v1.2.1 – 2026-12-27
 - Adminsidan visar nu samma granskning som Expert: en lista över poster som inte är godkända, med knapparna Godkänn och Godkänn ej.
 - Användarformuläret: Redaktör är förvald roll (tidigare Läsare, som inte får redigera), webbläsarens automatiska ifyllning av inloggningsuppgifter är avstängd i formuläret, och en bekräftelse visas när användaren sparats.

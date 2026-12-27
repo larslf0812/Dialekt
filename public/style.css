@@ -30,3 +30,4 @@ td button[data-act],.au button[data-act],label.ic{background:none;border:1px sol
 td button[data-act]:hover,.au button[data-act]:hover,label.ic:hover{background:#e4ece9;border-color:var(--line)}
 .smp{border-left:3px solid var(--line);padding-left:.6rem;margin-bottom:.8rem}
 .st{font-weight:600}.st-vantar{color:#8a5a00}.st-nekad{color:var(--berry)}.st-godkand{color:#2b6b4f}button.tx{border:1px solid var(--line)!important;margin:.15rem .15rem 0 0}select{max-width:100%}
+button:disabled{opacity:.4;cursor:not-allowed}
