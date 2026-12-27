@@ -1,6 +1,6 @@
 {
  "name": "ordbok-pa-harjedalska",
- "version": "1.1.1",
+ "version": "1.2.1",
  "private": true,
  "scripts": {
   "start": "node server.js"

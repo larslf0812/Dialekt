@@ -1,5 +1,15 @@
 # Ändringslogg
 
+## v1.2.1 – 2026-12-27
+- Adminsidan visar nu samma granskning som Expert: en lista över poster som inte är godkända, med knapparna Godkänn och Godkänn ej.
+- Användarformuläret: Redaktör är förvald roll (tidigare Läsare, som inte får redigera), webbläsarens automatiska ifyllning av inloggningsuppgifter är avstängd i formuläret, och en bekräftelse visas när användaren sparats.
+- En inloggad användare som saknar behörighet till en sida får nu ett tydligt meddelande om sin roll i stället för en ny inloggningsruta.
+
+## v1.2.0 – 2026-12-27
+- CSV-import kräver nu kolumnen **status** på varje rad: `godkänd` (publiceras), `ej godkänd` (väntar på granskning) eller `icke godkänd` (nekad). Rader utan giltig status loggas som felande och sparas inte.
+- Bara Expert och Administratör kan importera poster som godkända eller icke godkända. Om en Redaktör importerar, sätts alla poster till väntar på granskning och raden loggas som tveksam.
+- Exempelfilen har fått statuskolumnen.
+
 ## v1.1.1 – 2026-12-27
 - E-postaviseringen är **pausad som standard**. Administratören aktiverar den under Inställningar i admin när systemet sätts i produktion. Medan den är pausad skickas ingen e-post; meddelandet sparas i `logs/mail-outbox.log` och loggas som "pausad" i granskningsloggen.
 

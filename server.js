@@ -85,14 +85,18 @@ app.post('/api/import/csv',need('editor'),(q,s)=>{const rows=csv(q.body.text||''
   if(r.length>h.length)return L('felande','Fler kolumner än rubriker');
   if(!o.uppslagsord||!o.betydelse)return L('felande','Uppslagsord eller betydelse saknas');
   if((o.lank||'').split('|').some(x=>x&&!/^https?:\/\//.test(x)))return L('felande','Ogiltig webbadress');
+  const sv=({godkand:'godkand',ejgodkand:'vantar',vantar:'vantar',vantarpagranskning:'vantar',ejgranskad:'vantar',ickegodkand:'nekad',nekad:'nekad'})[(o.status||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'')];
+  if(!sv)return L('felande','Status saknas eller är ogiltig (godkänd, ej godkänd eller icke godkänd)');
+  const eff=isX(q.u)?sv:'vantar';if(eff!=sv)why.push('Status "'+o.status+'" kräver Expert, satt till väntar på granskning');
+  const setSt=(w,st)=>{w.status=st;if(st=='vantar'){w.submitted_by=q.u.username;w.submitted_at=now();delete w.decision}else w.decision={by:q.u.username,at:now(),comment:'Status angiven vid import'}};
   let w=live().find(x=>x.term.toLowerCase()==o.uppslagsord.toLowerCase());
   const by=o.skapad_av||u,at=o.skapad_datum||now();
   const addS=()=>{let k=0;for(let n=1;n<=5;n++){const t=o['sprakprov_'+n];if(!t||(w.samples||[]).some(x=>x.text==t))continue;if(!o['oversattning_'+n])why.push('Språkprov '+n+' saknar översättning');w.samples.push({id:id(),text:t,translation:o['oversattning_'+n]||'',by,at});k++}return k};
   if(w&&w.meanings.some(m=>m.meaning.toLowerCase()==o.betydelse.toLowerCase())){const k=addS();
-   touch(w,q.u);return k?L(why.length?'tveksam':'lyckad','Befintlig betydelse, '+k+' språkprov tillagda'+(why.length?'; '+why.join('; '):'')):L('tveksam','Möjlig dubblett, hoppades över')}
+   if(k){setSt(w,eff);audit(q.u,w,'import (CSV)',{status:eff,språkprov:k})}return k?L(why.length?'tveksam':'lyckad','Befintlig betydelse, '+k+' språkprov tillagda'+(why.length?'; '+why.join('; '):'')):L('tveksam','Möjlig dubblett, hoppades över')}
   if(!w){w={id:id(),term:o.uppslagsord,created_by:by,created_at:at,meanings:[],samples:[],audio:[],links:[],pending:[],status:isX(q.u)?'godkand':'vantar'};db.words.push(w)}
   w.meanings.push({pos:o.ordklass_bojning||'',meaning:o.betydelse,places:(o.socken_by||'').split('|').map(x=>x.trim()).filter(Boolean)});
-  addS();touch(w,q.u);audit(q.u,w,'import (CSV)',{betydelse:o.betydelse});
+  addS();setSt(w,eff);audit(q.u,w,'import (CSV)',{betydelse:o.betydelse,status:eff});
   (o.lank||'').split('|').filter(Boolean).forEach(l=>w.links.push(l));(w.pending=w.pending||[]).push(...(o.ljudfil||'').split('|').filter(Boolean));
   L(why.length?'tveksam':'lyckad',why.join('; '))});
  save();s.json(mklog('csv',u,log))});
