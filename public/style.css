@@ -32,3 +32,4 @@ td button[data-act]:hover,.au button[data-act]:hover,label.ic:hover{background:#
 .st{font-weight:600}.st-vantar{color:#8a5a00}.st-nekad{color:var(--berry)}.st-godkand{color:#2b6b4f}button.tx{border:1px solid var(--line)!important;margin:.15rem .15rem 0 0}select{max-width:100%}
 button:disabled{opacity:.4;cursor:not-allowed}
 #ver{font:400 .8rem system-ui,sans-serif;opacity:.8;margin-left:.4rem;white-space:nowrap}
+.letters{display:flex;flex-wrap:wrap;gap:.2rem;margin:.5rem 0}.letters button{padding:.15rem .5rem;background:#fff;color:var(--ink);border:1px solid var(--line)}.letters button.on{background:var(--spruce);color:#fff;border-color:var(--spruce)}code{background:#e4ece9;padding:0 .25rem;border-radius:3px}

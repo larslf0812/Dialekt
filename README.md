@@ -1,12 +1,12 @@
 # Ordbok på Härjedalska
-Version 1.3.1 (v1.0 frusen 2026-12-20). Se CHANGELOG.md.
+Version 2.0.0 (v1.0 frusen 2026-12-20). Se CHANGELOG.md.
 
-Node.js (Express) + HTML. Data lagras i `DATA_DIR` (standard `./data`): `db.json`, `audio/`, `deleted/`, `backups/`, `logs/`.
+Node.js 22.13+ (Express) + HTML. Data lagras i `DATA_DIR` (standard `./data`): `ordbok.db` (SQLite), `audio/`, `deleted/`, `backups/`, `logs/`, `reports/`, `exports/`. Byggd för cirka 20 000 poster.
 
 ## Starta lokalt
     npm install
     ADMIN_PASS=ettlosenord npm start      # http://localhost:3000
-Första starten skapar användaren `admin` (lösenord från ADMIN_PASS, annars `admin`). Byt lösenord direkt på sidan /admin.html.
+Första starten skapar användaren `admin` (och migrerar `db.json` från version 1.x om den finns) (lösenord från ADMIN_PASS, annars `admin`). Byt lösenord direkt på sidan /admin.html.
 
 ## GitHub + Render (utveckling/test)
 Pusha mappen till GitHub, skapa en Web Service från repot (`render.yaml` finns) och sätt ADMIN_PASS. Beständig disk krävs för att data ska överleva omstart.
@@ -16,7 +16,7 @@ Node 18+ och `tar` krävs. Kör `npm install --omit=dev`, sätt `DATA_DIR`, `POR
 
 ## Sidor
 `/` publik · `/edit.html` redigering (redaktör/admin) · `/admin.html` administration.
-Backup tas automatiskt 1 gång/dygn (14 sparas), raderat rensas efter 30 dagar.
+Databasbackup tas automatiskt 1 gång/dygn (14 sparas, `BACKUP_KEEP_DAYS`), ljud speglas inkrementellt, raderat rensas efter 30 dagar.
 
 ## Importera export eller backup
 Admin → *Importera export eller backup*. Välj en `.tar.gz` från Exportera eller Backup. Ord med samma id eller uppslagsord skrivs över, nya läggs till, och ljudfiler följer med. Användare och inställningar påverkas inte. Resultatet loggas.
@@ -29,3 +29,6 @@ Roller: Läsare, Redaktör, Expert, Administratör. Redaktörens poster väntar 
 
 ## Stavningsregler för uppslagsord
 Reglerna ligger i `public/spelling-rules.json` (mönster, ersättning och meddelande). Ändra filen och starta om servern för att ändra reglerna.
+
+## Dokumentation
+Se `docs/`: användarmanual, installationsmanual, testspecifikation, teknisk dokumentation (med systemskiss), regelverk för uppslagsord, flyer och presentation.

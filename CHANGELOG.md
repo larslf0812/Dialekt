@@ -1,5 +1,19 @@
 # Ändringslogg
 
+## v2.0.0 – 2026-12-28
+Skalning för cirka 20 000 poster (kravspec avsnitt 18.1) och ny dokumentation.
+
+- **Databas:** SQLite (inbyggd i Node.js 22.13+) ersätter JSON-filen. Sparning ändrar bara berörd post. Granskningsloggen ligger i egen tabell. Befintlig `db.json` från version 1.x migreras automatiskt vid första start.
+- **Sidindelning:** ordlistan hämtas 25, 50, 100 eller 200 poster i taget, med sökning och bokstavsfilter (A–Ö) på servern. Å, ä och ö sorteras sist.
+- **Bakgrundsjobb med förloppsvisning:** CSV-import, återställning, PDF-ordbok, backup och export blockerar inte längre andra användare. Ljudkataloger skickas i omgångar om 200 filer med en gemensam logg.
+- **Backup:** databasen kopieras dagligen och ljudfiler speglas inkrementellt till `backups/audio/`. Antal dagar styrs av `BACKUP_KEEP_DAYS` (standard 14). Manuell backup ger en länk till databaskopian.
+- **Export och återställning:** exporten innehåller databas, ljud och loggar. Importen läser både export från version 2 och från version 1.x.
+- **Granskningspanelen** i admin och loggen är sidindelade (admin visar de 20 första ej godkända och de 50 senaste händelserna).
+- **Nya dokument:** Regelverk för uppslagsord och Teknisk dokumentation med systemskiss.
+- **Krav:** Node.js 22.13 eller senare. `render.yaml` sätter `NODE_VERSION`.
+- Mätning (syntetiska data): första sidan cirka 30 KB i stället för 12 MB, sparning cirka 2 ms i stället för 200 ms, CSV-import av 20 000 rader cirka 1,4 s.
+- Inte testat med riktiga beroenden (express, multer, pdfkit, nodemailer) eller i webbläsare. Kör testspecifikationen, särskilt K-07 till K-10, innan skarp drift.
+
 ## v1.3.1 – 2026-12-27
 Fler stavningsregler för uppslagsord (varning före sparning, förslag med bevarad versal/gemen):
 - "ck" → troligen "kk"
